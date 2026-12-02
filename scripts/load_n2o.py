@@ -1,9 +1,9 @@
 """Load and time-normalise the Avedøre N2O dataset.
 
-Steps 1-3:
 1. Load only the columns needed for the first N2O question.
-2. Convert timestamps to UTC.
+2. Convert timestamps to UTC and check the time index.
 3. Add a Copenhagen local-time hour column for daily-pattern analysis.
+4. Keep N2O values with a good-quality flag (quality 0).
 """
 
 from pathlib import Path
@@ -11,6 +11,7 @@ from pathlib import Path
 import pandas as pd
 
 RAW_PATH = Path("data/raw/avedore/aved_raw.csv")
+EXPECTED_ROWS = 525_600  # two years at one value every 2 minutes
 
 COLUMNS = {
     "time": "time_utc",
@@ -25,43 +26,48 @@ LOCAL_TIMEZONE = "Europe/Copenhagen"
 
 def load_raw_data(path: Path) -> pd.DataFrame:
     """Read only the selected columns from the raw CSV."""
-    df = pd.read_csv(
-        path,
-        usecols=list(COLUMNS),
-    )
+    df = pd.read_csv(path, usecols=list(COLUMNS))
     return df.rename(columns=COLUMNS)
 
 
 def normalise_time(df: pd.DataFrame) -> pd.DataFrame:
-    """Convert timestamps to UTC and add Copenhagen local hour."""
+    """Convert timestamps to UTC, check the order, add Copenhagen local hour."""
     df["time_utc"] = pd.to_datetime(df["time_utc"], utc=True)
-
-    is_sorted = df["time_utc"].is_monotonic_increasing
-    print(f"Timestamps already sorted: {is_sorted}")
-
-    duplicate_timestamps = df["time_utc"].duplicated().sum()
-    print(f"Duplicate timestamps: {duplicate_timestamps:,}")
-
+    print(f"Sorted in the raw file: {df['time_utc'].is_monotonic_increasing}")
+    print(f"Duplicate timestamps: {df['time_utc'].duplicated().sum()}")
     df = df.sort_values("time_utc").reset_index(drop=True)
 
     df["time_copenhagen"] = df["time_utc"].dt.tz_convert(LOCAL_TIMEZONE)
     df["local_hour"] = df["time_copenhagen"].dt.hour
     df["local_date"] = df["time_copenhagen"].dt.date
-
     return df
+
+
+def filter_valid_n2o(df: pd.DataFrame) -> pd.DataFrame:
+    """Keep N2O rows with a value and quality 0 (good).
+
+    Rows with a NaN quality flag are excluded because their quality cannot be verified.
+    """
+    has_value = df["n2o_mg_n_l"].notna()
+    print("N2O quality counts (rows with a value only):")
+    print(df.loc[has_value, "n2o_quality"].value_counts(dropna=False))
+
+    df_valid = df[has_value & (df["n2o_quality"] == 0)].copy()
+    print(f"Valid N2O rows: {len(df_valid):,}")
+    print(f"Share of {EXPECTED_ROWS:,} expected timestamps: {len(df_valid) / EXPECTED_ROWS:.1%}")
+    print(f"Bad share: {1 - len(df_valid) / has_value.sum():.1%}")
+    return df_valid
 
 
 def main() -> None:
     df = load_raw_data(RAW_PATH)
     df = normalise_time(df)
 
-    n2o_not_na = df["n2o_mg_n_l"].notna().sum()
-
     print(f"Rows loaded: {len(df):,}")
-    print(f"N2O values that are not NaN: {n2o_not_na:,}")
+    print(f"N2O values that are not NaN: {df['n2o_mg_n_l'].notna().sum():,}")
     print(f"Time range: {df['time_utc'].min()} to {df['time_utc'].max()}")
-    print(df[["time_utc", "time_copenhagen", "local_hour"]].head())
-    print(df[["time_utc", "time_copenhagen", "local_hour"]].tail())
+
+    df_valid = filter_valid_n2o(df)
 
 
 if __name__ == "__main__":
