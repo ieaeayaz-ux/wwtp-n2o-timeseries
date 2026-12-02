@@ -5,6 +5,8 @@ This first version loads the required signals and pairs valid N2O
 observations with the nearest airflow and temperature observations.
 """
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -88,6 +90,40 @@ def pair_emission_inputs(
     return paired
 
 
+def annual_emission(paired: pd.DataFrame, tz: str = "Europe/Copenhagen"):
+    """Annual N2O-N emission (kg N/yr) for 1 June 2023 to 31 May 2024.
+
+    Each month's mean rate is multiplied by the hours in that month, so missing
+    minutes are assumed to behave like the observed minutes of the same month.
+    """
+    df = paired.dropna(subset=["rate_g_n_h"]).copy()
+    df["local_time"] = df["time_utc"].dt.tz_convert(tz)
+
+    start_local = pd.Timestamp("2023-06-01", tz=tz)
+    end_local = pd.Timestamp("2024-06-01", tz=tz)
+    df = df.loc[(df["local_time"] >= start_local) & (df["local_time"] < end_local)]
+
+    month_period = df["local_time"].dt.tz_localize(None).dt.to_period("M")
+    monthly = (
+        df.groupby(month_period)["rate_g_n_h"]
+        .agg(mean_rate_g_n_h="mean", count="count")
+        .rename_axis("month")
+    )
+    monthly["hours_in_month"] = monthly.index.map(lambda p: p.days_in_month * 24)
+    monthly["coverage"] = monthly["count"] / (monthly["hours_in_month"] * 30)  # 30 two-minute slots per hour
+    monthly["emission_kg_n"] = monthly["mean_rate_g_n_h"] * monthly["hours_in_month"] / 1000.0
+
+    annual_kg_n = monthly["emission_kg_n"].sum()
+
+    print("\nMonthly N2O-N emission, Tank 1 (upper bound):")
+    print(monthly.round({"mean_rate_g_n_h": 1, "coverage": 3, "emission_kg_n": 1}).to_string())
+    print(f"\nAnnual N2O-N emission (1 Jun 2023 - 31 May 2024): {annual_kg_n:,.0f} kg N/yr")
+
+    Path("results").mkdir(exist_ok=True)
+    monthly.to_csv("results/emission_monthly_2023_24.csv")
+    return annual_kg_n, monthly
+
+
 def main() -> None:
     df = load_emission_inputs()
 
@@ -114,6 +150,8 @@ def main() -> None:
     )
     print("\nEmission rate per paired value (g N2O-N/h, upper bound):")
     print(paired["rate_g_n_h"].describe().round(1).to_string())
+
+    annual_emission(paired)
 
 
 if __name__ == "__main__":
