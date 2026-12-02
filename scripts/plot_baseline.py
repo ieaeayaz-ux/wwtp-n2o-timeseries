@@ -62,6 +62,8 @@ def main() -> None:
     df = load_raw_data(RAW_PATH)
     df = normalise_time(df)
     df_valid = filter_valid_n2o(df)
+    print(df_valid["n2o_mg_n_l"].round(4).value_counts().head(5))
+  
 
     baseline = calculate_daily_baseline(df_valid)
     print("\nMedian daily baseline per month (mg N2O-N/L):")
