@@ -91,6 +91,7 @@ def monthly_summary(df_valid: pd.DataFrame) -> pd.DataFrame:
             mean="mean",
             p95=lambda s: s.quantile(0.95),
             share_negative=lambda s: (s < 0).mean(),
+            share_at_floor=lambda s: (s.round(4) == -0.0237).mean(),
         )
         .rename_axis("month")
     )
