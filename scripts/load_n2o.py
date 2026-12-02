@@ -67,6 +67,45 @@ def filter_valid_n2o(df: pd.DataFrame) -> pd.DataFrame:
     return df_valid
 
 
+def monthly_summary(df_valid: pd.DataFrame) -> pd.DataFrame:
+    """Summarise valid N2O observations for June 2023 to May 2024.
+
+    The summary uses Copenhagen local time, groups observations by month,
+    and reports the number of valid observations, median, mean and 95th
+    percentile of dissolved N2O concentration.
+    """
+    start = pd.Timestamp("2023-06-01", tz=LOCAL_TIMEZONE)
+    end = pd.Timestamp("2024-06-01", tz=LOCAL_TIMEZONE)
+
+    df_year = df_valid.loc[
+        (df_valid["time_copenhagen"] >= start)
+        & (df_valid["time_copenhagen"] < end)
+    ].copy()
+
+    summary = (
+        df_year
+        .groupby(df_year["time_copenhagen"].dt.to_period("M"))["n2o_mg_n_l"]
+        .agg(
+            count="count",
+            median="median",
+            mean="mean",
+            p95=lambda s: s.quantile(0.95),
+        )
+        .rename_axis("month")
+    )
+
+    print("\nMonthly dissolved N2O, June 2023 to May 2024 (mg N2O-N/L):")
+    print(summary.round(3).to_string())
+
+    results_dir = Path("results")
+    results_dir.mkdir(exist_ok=True)
+    output_path = results_dir / "n2o_monthly_2023_24.csv"
+    summary.to_csv(output_path, index_label="month")
+    print(f"\nSaved monthly summary to: {output_path}")
+
+    return summary
+
+
 def main() -> None:
     df = load_raw_data(RAW_PATH)
     df = normalise_time(df)
@@ -76,6 +115,7 @@ def main() -> None:
     print(f"Time range: {df['time_utc'].min()} to {df['time_utc'].max()}")
 
     df_valid = filter_valid_n2o(df)
+    monthly_summary(df_valid)
 
 
 if __name__ == "__main__":
