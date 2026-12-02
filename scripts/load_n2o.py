@@ -56,16 +56,14 @@ def filter_valid_n2o(df: pd.DataFrame) -> pd.DataFrame:
     print(f"Valid N2O rows: {len(df_valid):,}")
     print(f"Share of {EXPECTED_ROWS:,} expected timestamps: {len(df_valid) / EXPECTED_ROWS:.1%}")
     print(f"Bad share: {1 - len(df_valid) / has_value.sum():.1%}")
-      
 
-        bad_share_by_month = (
-          df.loc[has_value]
-          .groupby(df["time_utc"].dt.to_period("M"))["n2o_quality"]
-          .mean()
-        )
-
+    bad_share_by_month = (
+        df.loc[has_value]
+        .groupby(df["time_utc"].dt.to_period("M"))["n2o_quality"]
+        .mean()
+    )
     print("\nBad-quality share by month (among N2O values that are not NaN):")
-    print(bad_share_by_month.rename("bad_share").to_string())
+    print(bad_share_by_month.rename("bad_share").map("{:.1%}".format).to_string())
     return df_valid
 
 
