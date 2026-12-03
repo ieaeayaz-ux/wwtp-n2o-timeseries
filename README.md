@@ -1,7 +1,7 @@
 # Dissolved N₂O and emissions at Avedøre WWTP, Tank 1
 
 How does the N₂O that one aeration tank of a full-scale plant emits vary over time, and what annual emission and emission factor follow from two years of sensor data?
-
+![Monthly N₂O-N emission, Avedøre Tank 1](figures/n2o_emission_monthly.png)
 ## Data
 
 Two years (June 2022 to June 2024) of SCADA data from line 3 of Avedøre WWTP, Copenhagen (BIOFOS, about 370,000 PE), logged every 1 to 2 minutes: dissolved N₂O from a Unisense Environment Clark-type sensor in Tank 1, estimated tank airflow, temperature and process phase.
