@@ -27,3 +27,23 @@ The dataset's quality flag (0 = good, 1 = bad) marks sensor faults and values th
 - **Sensor floor at −0.0237 mg N₂O-N/L.** 77,864 values (17% of all good-flagged values) have exactly this value, mostly between October 2022 and March 2023. A concentration cannot be negative, so these values mark the sensor's lower limit, not a measurement. They are flagged good, which shows that the flag does not detect this problem.
 - **Negative zero offset, recalibration and drift.** From June to November 2023, 14–85% of values in each month are negative, and the daily 5th-percentile baseline sits 0.006 to 0.023 mg/L below zero. In early December 2023 the baseline steps up to about zero, consistent with a recalibration or sensor replacement. Negative values then occur only as small noise around zero in December and January and almost disappear from February 2024. After the step, the baseline drifts upward to about 0.015 mg/L by June 2024. The offset therefore changes over time. The dataset contains no calibration records.
 - **Effect on the annual result.** I use June 2023 to May 2024, the most recent complete 12-month window, which ends 11 days before the record ends and contains one full summer. The annual mean of the monthly means is 0.0825 mg N₂O-N/L. Correcting June to November 2023 by their monthly baseline offsets raises it to about 0.088 mg N₂O-N/L, an increase of about 7%. The 7% correction is a lower bound because values at the sensor floor in November 2023 are censored. Months before and after the December 2023 step should not be compared directly.
+
+- ## Results
+
+Using the equilibrium-stripping method, Tank 1 at Avedøre is estimated to emit **1,964 kg N₂O-N per year** over June 2023 to May 2024. This is an **upper bound**, because the calculation assumes that every air bubble leaves the tank fully in equilibrium with the dissolved N₂O; real bubbles have limited contact time and strip less. The estimate combines the measured dissolved N₂O concentration, the estimated Tank 1 airflow and a temperature-corrected Henry's law constant (Sander, 2023).
+
+Emissions are strongly seasonal. June and July 2023 together account for 43% of the annual total, while August to December contribute about 4%. This follows the concentration results, which show high dissolved N₂O in early summer and from January to April, and low values in between.
+
+The calculation covers 99% of the 2-minute timesteps in the analysis year; February has the lowest coverage (89%). The sensor's negative zero offset from June to November 2023 biases those months low: correcting it would raise the annual estimate by about 7% (estimated from the monthly offsets). This partly counteracts the upward bias of the equilibrium assumption, but the result remains an upper bound.
+
+Relative to influent nitrogen, the result corresponds to an emission factor of about **1.06%**. This rests on two assumptions: the plant's 2023 load of 370,000 PE (Sweco, 2024, Section 3.6) is split evenly over its 8 aeration tanks, and each PE carries 11 g N per day (DWA-A 131). Measured influent nitrogen from BIOFOS would replace both.
+
+For comparison, the four factors used in [wwtp-n2o-bavaria](https://github.com/ieaeayaz-ux/wwtp-n2o-bavaria) are 0.32% (DANVA, 2012), 0.555% (implied by the German national inventory), 0.73% (measured at Marselisborg) and 1.6% (IPCC 2019 default). The Avedøre upper bound lies between the Marselisborg measurement and the IPCC default. Because it is an upper bound, it does not show that this tank emits more than the other plants; it shows that, from these data, its emission factor is unlikely to exceed about 1.1%, if the load assumptions hold.
+
+## References
+
+- BIOFOS / Sweco (2024). Analyse af fremtidig placering af renseanlæg i hovedstadsområdet, Hovedrapport. Section 3.6 (Avedøre load, 2023).
+- DWA (2016). Arbeitsblatt DWA-A 131: Bemessung von einstufigen Belebungsanlagen.
+- Hansen, L. D., Rani, A., Ortiz Arroyo, D. and Durdevic, P. (2024). Time Series Dataset for Modeling and Forecasting of N₂O in Wastewater Treatment. Mendeley Data, V4, doi:10.17632/xmbxhscgpr.4.
+- IPCC (2019). 2019 Refinement to the 2006 IPCC Guidelines, Vol. 5, Ch. 6.
+- Sander, R. (2023). Compilation of Henry's law constants (version 5.0.0) for water as solvent. Atmospheric Chemistry and Physics 23, 10901–12440.
