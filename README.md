@@ -10,6 +10,8 @@ Two years (June 2022 to June 2024) of SCADA data from line 3 of Avedøre WWTP, C
 
 Hansen, L. D., Rani, A., Ortiz Arroyo, D. and Durdevic, P. (2024). *Time Series Dataset for Modeling and Forecasting of N₂O in Wastewater Treatment*. Mendeley Data, V4, doi:10.17632/xmbxhscgpr.4. Licence: CC BY 4.0. Description: arXiv:2407.05959.
 
+**Provenance.** The N₂O data were originally recorded with Unisense Environment sensors during an N₂O monitoring and control project at Avedøre, reported by the Danish EPA (Andersen et al., 2023). That project had four sensors, in tanks LT11, LT12, LT31 and LT32, and ran LT31 and LT32 at a higher activated sludge concentration than the reference tanks LT11 and LT12; Line 3, Tank 1 in this dataset probably corresponds to LT31. The project reports results for 2020 and 2021. According to Unisense Environment, the Mendeley dataset was extracted independently of that project, probably through the utility, and has no metadata; the project period also included COVID-19 lockdowns, during which no one could be on site for sampling, calibration or maintenance (M. H. Andersen, Unisense Environment, personal communication, December 2026). The analysis window used here (June 2023 to May 2024) lies after the reported project years. Whether Tank 1 still ran at a raised sludge concentration in this window is not documented.
+
 The raw data (234 MB) is not included in this repository. Download it from Mendeley Data and place `aved_raw.csv` in `data/raw/avedore/`.
 
 ## Method
@@ -19,6 +21,7 @@ The raw data (234 MB) is not included in this repository. Download it from Mende
 3. `scripts/emission.py` pairs each valid N₂O value with the nearest airflow (within 2 minutes) and temperature (within 1 hour), and computes the emission rate assuming the air leaves in equilibrium with the liquid:
    emission = airflow × 44.6 mol/Nm³ × (C / H(T)) / 101,325 Pa, with H = 2.4 × 10⁻⁴ mol/(m³·Pa) at 25 °C and a temperature dependence of 2600 K (Sander, 2023).
    The code is checked against a hand calculation (0.1 mg N/L, 15 °C, 2,000 Nm³/h gives 270.8 g N/h). Monthly mean rates are multiplied by the hours in each month and summed.
+4. `scripts/baseline_correction.py` corrects the sensor's negative zero offset and recomputes the monthly and annual emission and the seasonal shares (see Data quality).
 
 
 ## Data quality
@@ -27,23 +30,33 @@ The dataset's quality flag (0 = good, 1 = bad) marks sensor faults and values th
 
 - **Sensor outage, July to September 2022.** 98.8% of N₂O values in July and 100% in August and September 2022 are flagged bad, so this period has almost no usable data. Across the full two years, 13% of N₂O values are flagged bad, nearly all of them in these three months.
 - **Sensor floor at −0.0237 mg N₂O-N/L.** 77,864 values (17% of all good-flagged values) have exactly this value, mostly between October 2022 and March 2023. A concentration cannot be negative, so these values mark the sensor's lower limit, not a measurement. They are flagged good, which shows that the flag does not detect this problem.
-- **Negative zero offset, recalibration and drift.** From June to November 2023, 14–85% of values in each month are negative, and the daily 5th-percentile baseline sits 0.006 to 0.023 mg/L below zero. In early December 2023 the baseline steps up to about zero, consistent with a recalibration or sensor replacement. Negative values then occur only as small noise around zero in December and January and almost disappear from February 2024. After the step, the baseline drifts upward to about 0.015 mg/L by June 2024. The offset therefore changes over time. The dataset contains no calibration records.
-- **Effect on the annual result.** I use June 2023 to May 2024, the most recent complete 12-month window, which ends 11 days before the record ends and contains one full summer. The annual mean of the monthly means is 0.0825 mg N₂O-N/L. Correcting June to November 2023 by their monthly baseline offsets raises it to about 0.088 mg N₂O-N/L, an increase of about 7%. The 7% correction is a lower bound because values at the sensor floor in November 2023 are censored. Months before and after the December 2023 step should not be compared directly.
+- **Negative zero offset, baseline step and drift.** From June to November 2023, 14–85% of values in each month are negative, and the daily 5th-percentile baseline sits 0.006 to 0.023 mg/L below zero. Unisense Environment explained that their own copy of the data had an offset of about 1% of the sensor's dynamic range, caused by the 4–20 mA analog-to-digital conversion, which they corrected by shifting the baseline (personal communication, December 2026); the Mendeley dataset is not corrected. On 2 December 2023 the baseline steps up to about zero; the cause of the step is not documented. Negative values then occur only as small noise around zero in December and January and almost disappear from February 2024. After the step, the baseline drifts upward to about 0.015 mg/L by June 2024. The offset therefore changes over time. The dataset contains no calibration records.
+- **Effect on the result.** I use June 2023 to May 2024, the most recent complete 12-month window, which ends 11 days before the record ends and contains one full summer. `scripts/baseline_correction.py` corrects the offset in two ways: one constant shift of 0.0093 mg/L for the whole period before the 2 December step, as Unisense describes, and a separate shift for each month from June to November 2023 (0.006 to 0.023 mg/L). The annual emission rises by 6.8% and 7.9% respectively. The seasonal pattern does not change: June and July stay at 42–43% of the annual total, March to July at 73–77%; the correction mainly raises August to December, from 4% to 8–9%. November 2023 remains a lower bound, because 23% of its values sit at the sensor floor and their true value is unknown.
 
-- ## Results
+| Version | Annual (kg N₂O-N) | June + July | March to July | August to December |
+|---|---|---|---|---|
+| Uncorrected | 1,964 | 43% | 77% | 4% |
+| One shift before the step | 2,097 | 43% | 74% | 8% |
+| Monthly shifts | 2,119 | 42% | 73% | 9% |
+
+## Results
 
 Using the equilibrium-stripping method, Tank 1 at Avedøre is estimated to emit **1,964 kg N₂O-N per year** over June 2023 to May 2024. This is an **upper bound**, because the calculation assumes that every air bubble leaves the tank fully in equilibrium with the dissolved N₂O; real bubbles have limited contact time and strip less. The estimate combines the measured dissolved N₂O concentration, the estimated Tank 1 airflow and a temperature-corrected Henry's law constant (Sander, 2023).
 
 Emissions are strongly seasonal. June and July 2023 together account for 43% of the annual total, while August to December contribute about 4%. This follows the concentration results, which show high dissolved N₂O in early summer and from January to April, and low values in between.
 
-The calculation covers 99% of the 2-minute timesteps in the analysis year; February has the lowest coverage (89%). The sensor's negative zero offset from June to November 2023 biases those months low: correcting it would raise the annual estimate by about 7% (estimated from the monthly offsets). This partly counteracts the upward bias of the equilibrium assumption, but the result remains an upper bound.
+The calculation covers 99% of the 2-minute timesteps in the analysis year; February has the lowest coverage (89%). The sensor's negative zero offset from June to November 2023 biases those months low: correcting it raises the annual estimate by 6.8 to 7.9%, to about 2,100 kg N₂O-N. This partly counteracts the upward bias of the equilibrium assumption, but the result remains an upper bound.
 
-Relative to influent nitrogen, the result corresponds to an emission factor of about **1.06%**. This rests on two assumptions: the plant's 2023 load of 370,000 PE (Sweco, 2024, Section 3.6) is split evenly over its 8 aeration tanks, and each PE carries 11 g N per day (DWA-A 131). Measured influent nitrogen from BIOFOS would replace both.
+The seasonal pattern agrees with the Danish EPA project, which found almost 90% of the annual emission at Avedøre between March and July (Andersen et al., 2023). Here, March to July account for 73–77%; the difference comes mainly from a second high period in January and February 2024 (19% of the total). Spring and early-summer N₂O peaks are seen at many plants; which microbial groups cause them is still being studied.
 
-For comparison, the four factors used in [wwtp-n2o-bavaria](https://github.com/ieaeayaz-ux/wwtp-n2o-bavaria) are 0.32% (DANVA, 2012), 0.555% (implied by the German national inventory), 0.73% (measured at Marselisborg) and 1.6% (IPCC 2019 default). The Avedøre upper bound lies between the Marselisborg measurement and the IPCC default. Because it is an upper bound, it does not show that this tank emits more than the other plants; it shows that, from these data, its emission factor is unlikely to exceed about 1.1%, if the load assumptions hold.
+Relative to influent nitrogen, the result corresponds to an emission factor of about **1.06%**, or 1.13–1.14% after the offset correction. This rests on two assumptions: the plant's 2023 load of 370,000 PE (Sweco, 2024, Section 3.6) is split evenly over its 8 aeration tanks, and each PE carries 11 g N per day (DWA-A 131). Measured influent nitrogen from BIOFOS would replace both.
+
+For comparison, the four factors used in [wwtp-n2o-bavaria](https://github.com/ieaeayaz-ux/wwtp-n2o-bavaria) are 0.32% (DANVA, 2012), 0.555% (implied by the German national inventory), 0.73% (measured at Marselisborg) and 1.6% (IPCC 2019 default). The Avedøre upper bound lies between the Marselisborg measurement and the IPCC default. Because it is an upper bound, it does not show that this tank emits more than the other plants; it shows that, from these data, its emission factor is unlikely to exceed about 1.15%, if the load assumptions hold.
 
 ## References
 
+- Andersen, M. H. et al. (2023). Direct effect of activated sludge concentration on N₂O emission and CO₂-eqv accounting at full-scale. In: Miljøstyrelsen (Danish EPA), MUDP report, ISBN 978-87-7038-559-6, p. 144. https://www2.mst.dk/Udgiv/publikationer/2023/09/978-87-7038-559-6.pdf
+- Andersen, M. H. (Unisense Environment), personal communication, December 2026: data provenance, 4–20 mA offset and its correction.
 - BIOFOS / Sweco (2024). Analyse af fremtidig placering af renseanlæg i hovedstadsområdet, Hovedrapport. Section 3.6 (Avedøre load, 2023).
 - DWA (2016). Arbeitsblatt DWA-A 131: Bemessung von einstufigen Belebungsanlagen.
 - Hansen, L. D., Rani, A., Ortiz Arroyo, D. and Durdevic, P. (2024). Time Series Dataset for Modeling and Forecasting of N₂O in Wastewater Treatment. Mendeley Data, V4, doi:10.17632/xmbxhscgpr.4.
