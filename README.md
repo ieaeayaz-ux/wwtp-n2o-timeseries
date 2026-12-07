@@ -22,6 +22,7 @@ The raw data (234 MB) is not included in this repository. Download it from Mende
    emission = airflow × 44.6 mol/Nm³ × (C / H(T)) / 101,325 Pa, with H = 2.4 × 10⁻⁴ mol/(m³·Pa) at 25 °C and a temperature dependence of 2600 K (Sander, 2023).
    The code is checked against a hand calculation (0.1 mg N/L, 15 °C, 2,000 Nm³/h gives 270.8 g N/h). Monthly mean rates are multiplied by the hours in each month and summed.
 4. `scripts/baseline_correction.py` corrects the sensor's negative zero offset and recomputes the monthly and annual emission and the seasonal shares (see Data quality).
+5. `scripts/process_context.py` plots daily means of N₂O next to temperature, ammonium, nitrate, oxygen, the oxygen setpoint and the sludge concentration (SS) of Tanks 1 and 2, using values with quality flag 0 (see Process context).
 
 
 ## Data quality
@@ -53,10 +54,22 @@ Relative to influent nitrogen, the result corresponds to an emission factor of a
 
 For comparison, the four factors used in [wwtp-n2o-bavaria](https://github.com/ieaeayaz-ux/wwtp-n2o-bavaria) are 0.32% (DANVA, 2012), 0.555% (implied by the German national inventory), 0.73% (measured at Marselisborg) and 1.6% (IPCC 2019 default). The Avedøre upper bound lies between the Marselisborg measurement and the IPCC default. Because it is an upper bound, it does not show that this tank emits more than the other plants; it shows that, from these data, its emission factor is unlikely to exceed about 1.15%, if the load assumptions hold.
 
+## Process context
+
+![N₂O and process signals, Avedøre line 3](figures/n2o_process_context.png)
+
+To see what happened in the tank around the N₂O peaks, `scripts/process_context.py` puts the N₂O signal next to the other signals in the dataset. Nitrite, the direct precursor of N₂O in the main formation pathway, is not measured. The observations below come from one tank over two winters; they describe what happened at the same time, not what caused it.
+
+- **Winter 2023/24.** The temperature falls quickly in November 2023 and reaches about 9 to 10 °C in early January. The oxygen setpoint rises gradually from early December, without a single step, to about 1.1 mg/L in late February. N₂O rises from mid-January, about a month after the setpoint started to increase, and stays high with it until April. Ammonium shows no clear rise and has gaps in this period. The order resembles the cold-season pattern reported for Amsterdam West (temperature drop, higher oxygen setpoint, N₂O peak 6 to 7 weeks later; IWA webinar, December 2026), but without nitrite data the mechanism cannot be tested here.
+- **Summer peak.** The June and July 2023 peak falls in the warmest months (19 to 20 °C), so the two peaks in the analysis year occur at opposite temperatures. This agrees with the Danish EPA project, which found no direct correlation between N₂O and wastewater temperature at Avedøre (Andersen et al., 2023).
+- **Sludge concentration.** The two winters differ clearly. In winter 2022/23 both tanks ran at 3.5 to 4.7 g/L SS and the sensor shows no winter peak; in winter 2023/24 both ran at about 2.5 to 3 g/L and N₂O rose from mid-January. The largest peak in the record, about 1.0 mg N/L in April 2023, followed a drop in SS from about 4.5 to 2.7 g/L between January and April 2023. This is consistent with the Danish EPA project, where a higher sludge concentration reduced N₂O, and with the webinar cases, where a longer sludge age kept a Helsinki train stable in winter and fast changes in biomass concentration were linked to higher emissions. In 2023 and 2024 Tank 1 does not run at a higher SS than Tank 2; most months it is slightly lower.
+- **Caution for winter 2022/23.** The N₂O signal sits at the sensor floor (−0.0237 mg N/L) for most of this winter. The floor only hides values close to zero, and a short spike in November 2022 shows that the sensor responded, so a winter peak would most likely have been visible. A sensor fault over these months cannot be fully excluded.
+
 ## References
 
 - Andersen, M. H. et al. (2023). Direct effect of activated sludge concentration on N₂O emission and CO₂-eqv accounting at full-scale. In: Miljøstyrelsen (Danish EPA), MUDP report, ISBN 978-87-7038-559-6, p. 144. https://www2.mst.dk/Udgiv/publikationer/2023/09/978-87-7038-559-6.pdf
 - Andersen, M. H. (Unisense Environment), personal communication, December 2026: data provenance, 4–20 mA offset and its correction.
+- IWA Climate Smart Utilities (2026). Webinar: Nitrous oxide emissions mitigation: from omics to practice, and back. 3 December 2026. https://www.iwa-network.org/learn/nitrous-oxide-emissions-mitigation-from-omics-to-practice-and-back
 - BIOFOS / Sweco (2024). Analyse af fremtidig placering af renseanlæg i hovedstadsområdet, Hovedrapport. Section 3.6 (Avedøre load, 2023).
 - DWA (2016). Arbeitsblatt DWA-A 131: Bemessung von einstufigen Belebungsanlagen.
 - Hansen, L. D., Rani, A., Ortiz Arroyo, D. and Durdevic, P. (2024). Time Series Dataset for Modeling and Forecasting of N₂O in Wastewater Treatment. Mendeley Data, V4, doi:10.17632/xmbxhscgpr.4.
