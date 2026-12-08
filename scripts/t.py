@@ -65,4 +65,21 @@ h = pd.DataFrame({"time_utc": ["2023-03-26 01:58:00", "2023-03-26 02:00:00", "20
                   "n2o_mg_n_l": 0.1, "quality_flag": 0})
 check("H spring DST, naive", h, lambda r: ("DST_NONEXISTENT" in r["issues"]["issue"].tolist(), f"issues {r['issues']['issue'].tolist()}"))
 
+# I: 6 minutes of good flags between two multi-day bad-flag outages -> absorbed, reported
+i_t = pd.date_range("2022-07-01", periods=4000, freq="2min", tz="UTC")
+i = pd.DataFrame({"time_utc": i_t, "n2o_mg_n_l": 0.05, "quality_flag": 3})
+i.loc[2000:2002, "quality_flag"] = 0
+check("I island in long outage", i, lambda r: (len(r["gaps"]) == 1 and len(r["islands"]) == 1
+      and r["islands"]["absorbed_record_count"][0] == 3 and r["series"]["usable"].sum() == 0
+      and r["series"]["usable_including_islands"].sum() == 3,
+      f"{len(r['gaps'])} outage, islands {r['islands'][['duration_minutes','absorbed_record_count']].values.tolist()}"))
+
+# J: 10 minutes of good data between two 1-hour gaps -> not absorbed
+j = pd.DataFrame({"time_utc": pd.date_range("2023-01-01", periods=200, freq="2min", tz="UTC"),
+                  "n2o_mg_n_l": 0.05, "quality_flag": 0})
+j.loc[50:79, "quality_flag"] = 3      # 60 min bad
+j.loc[85:114, "quality_flag"] = 3     # 60 min bad, island of 5 records (10 min) between
+check("J island between 1-h gaps", j, lambda r: (len(r["gaps"]) == 2 and r["islands"].empty,
+      f"{len(r['gaps'])} gaps, {len(r['islands'])} islands"))
+
 print(f"\n{sum(results)} of {len(results)} tests passed")

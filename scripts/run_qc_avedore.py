@@ -20,5 +20,15 @@ print("\nIssues:")
 print(r["issues"]["issue"].value_counts() if len(r["issues"]) else "none")
 print("\nGap types:")
 print(r["gaps"]["gap_type"].value_counts())
+print("\nAbsorbed islands:")
+print(r["islands"].to_string() if len(r["islands"]) else "none")
+print("\nOutages with absorbed islands:")
+o = r["gaps"][r["gaps"]["n_islands"] > 0]
+for _, row in o.iterrows():
+    print(f"  {row['start']} to {row['end']}: {row['duration_minutes'] / 1440:.1f} days, "
+          f"{row['n_islands']} islands ({row['island_minutes']:.0f} min)")
+c = r["coverage"]
+print(f"Usable coverage: {c['usable_share_including_islands']:.4%} including islands, "
+      f"{c['usable_share_of_expected']:.4%} strict")
 print("\nOutages:")
 print(r["gaps"][r["gaps"]["gap_type"] == "OUTAGE"].to_string())
