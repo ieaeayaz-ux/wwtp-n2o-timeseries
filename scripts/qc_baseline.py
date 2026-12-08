@@ -181,6 +181,8 @@ def negative_offset_periods(daily: pd.DataFrame, noise: float, resolution: float
         d = days[group == g]
         part = daily.loc[d.min():d.max()]
         kn = part["baseline"].dropna()
+        if len(kn) < 3:          # a period needs at least 3 days with a known baseline
+            continue
         sm = smooth.loc[d.min():d.max()].dropna()
         rows.append({"start": d.min().date(), "end": d.max().date(), "days": len(part),
                      "known_days": len(kn), "median_smoothed_baseline": float(sm.median()),
