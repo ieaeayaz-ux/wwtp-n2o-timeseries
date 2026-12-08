@@ -1,5 +1,8 @@
 # Dissolved N₂O and emissions at Avedøre WWTP, Tank 1
 
+**Sensor data quality control:** an automated QC module for this data (gaps, sensor floor, offsets, drift) is described in [docs/QC_MODULE.md](docs/QC_MODULE.md).
+
+
 How does the N₂O that one aeration tank of a full-scale plant emits vary over time, and what annual emission and emission factor follow from two years of sensor data?
 
 ![Monthly N₂O-N emission, Avedøre Tank 1](figures/n2o_emission_monthly.png)
